@@ -171,7 +171,6 @@ a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:.2em}
 a:hover{text-decoration-thickness:2px}
 a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:2px}
 .links a{font-weight:600}
-footer{width:100%;max-width:40rem;margin:0 auto;padding:1.25rem 1.5rem 2rem;font-size:.9375rem;color:var(--muted)}
 @media (max-width:30rem){main{padding-top:3rem}.brand{gap:1rem}.logo{width:4.75rem;height:4.75rem}}
 </style>
 </head>
@@ -182,13 +181,12 @@ footer{width:100%;max-width:40rem;margin:0 auto;padding:1.25rem 1.5rem 2rem;font
 <h1>MC <span>Framework</span></h1>
 </div>
 <p class="tagline">A modular web framework for Minecraft community servers.</p>
-<p class="stack">Built on NestJS and Prisma.</p>
+<p class="stack">Built with support from <a href="https://playfarm.kr">PLAYFARM.KR</a></p>
 <ul class="links">
 <li><a href="https://github.com/mc-framework">GitHub organization</a></li>
 <li><a href="modules.json">modules.json</a></li>
 </ul>
 </main>
-<footer>Built with support from <a href="https://playfarm.kr">PLAYFARM.KR</a></footer>
 </body>
 </html>
 `;
