@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  LOGO_SVG,
+  LOGO_SOURCE,
   buildModules,
   compareWithDeployed,
   renderIndex,
@@ -200,19 +200,15 @@ test('랜딩 페이지는 제목과 로고를 담고 모듈 목록은 담지 않
   const html = renderIndex();
   assert.match(html, /<title>MC Framework<\/title>/);
   assert.match(html, /<meta name="description" content="[^"]+">/);
-  assert.match(html, /<link rel="icon" href="logo\.svg"/);
-  assert.match(html, /role="img" aria-label="MC Framework logo"/);
+  assert.match(html, /<link rel="icon" href="logo\.png" type="image\/png">/);
+  assert.match(html, /<link rel="apple-touch-icon" href="logo\.png">/);
+  assert.match(html, /<img class="logo" src="logo\.png" alt="MC Framework logo"/);
+  assert.ok(!/<svg/i.test(html));
   assert.match(html, /href="https:\/\/playfarm\.kr"/);
   assert.match(html, /href="https:\/\/github\.com\/mc-framework"/);
   assert.ok(!html.includes('@mc-framework/module-'));
   assert.ok(!/<table|<script/i.test(html));
   assert.ok(/^[\t\n\x20-\x7e]*$/.test(html), '키보드로 입력할 수 있는 문자만 써야 합니다');
-});
-
-test('logo.svg는 독립된 SVG 문서다', () => {
-  assert.match(LOGO_SVG, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-  assert.match(LOGO_SVG, /<\/svg>\n$/);
-  assert.match(LOGO_SVG, /prefers-color-scheme:dark/);
 });
 
 test('writeOutput은 modules.json 형식을 유지하고 랜딩 파일을 쓴다', async () => {
@@ -239,7 +235,9 @@ test('writeOutput은 modules.json 형식을 유지하고 랜딩 파일을 쓴다
     const html = await readFile(join(dir, 'index.html'), 'utf8');
     assert.equal(html, renderIndex());
     assert.ok(!html.includes('module-a'));
-    assert.equal(await readFile(join(dir, 'logo.svg'), 'utf8'), LOGO_SVG);
+    const logo = await readFile(join(dir, 'logo.png'));
+    assert.deepEqual(logo, await readFile(LOGO_SOURCE));
+    assert.equal(logo.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.equal(await readFile(join(dir, '.nojekyll'), 'utf8'), '');
   } finally {
     await rm(dir, { recursive: true, force: true });
