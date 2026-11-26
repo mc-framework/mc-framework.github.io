@@ -171,7 +171,7 @@ a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:.2em}
 a:hover{text-decoration-thickness:2px}
 a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:2px}
 .links a{font-weight:600}
-footer{width:100%;max-width:40rem;margin:0 auto;padding:1.25rem 1.5rem 2rem;border-top:1px solid var(--line);font-size:.9375rem;color:var(--muted)}
+footer{width:100%;max-width:40rem;margin:0 auto;padding:1.25rem 1.5rem 2rem;text-align:center;font-size:.9375rem;color:var(--muted)}
 @media (max-width:30rem){main{padding-top:3rem}.brand{gap:1rem}.logo{width:4.75rem;height:4.75rem}}
 </style>
 </head>
