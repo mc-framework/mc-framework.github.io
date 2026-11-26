@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildModules, compareWithDeployed, renderIndex } from './build-modules.ts';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  LOGO_SVG,
+  buildModules,
+  compareWithDeployed,
+  renderIndex,
+  writeOutput,
+} from './build-modules.ts';
 
 interface FakeRepo {
   name: string;
@@ -187,21 +196,52 @@ test('배포된 목록보다 줄면 경고하고, 404는 무시한다', async ()
   assert.equal(await compareWithDeployed(nf, 'u', file), null);
 });
 
-test('index.html은 값을 이스케이프하고 모듈을 나열한다', () => {
-  const html = renderIndex({
-    version: 1,
-    generatedAt: '2026-01-01T00:00:00.000Z',
-    modules: [
-      {
-        packageName: '@mc-framework/module-a',
-        module: 'a',
-        repository: 'https://github.com/mc-framework/module-a',
-        description: '<b>"x" & y</b>',
-        coreRange: null,
-      },
-    ],
-  });
-  assert.match(html, /@mc-framework\/module-a/);
-  assert.match(html, /&lt;b&gt;&quot;x&quot; &amp; y&lt;\/b&gt;/);
-  assert.ok(!html.includes('<b>'));
+test('랜딩 페이지는 제목과 로고를 담고 모듈 목록은 담지 않는다', () => {
+  const html = renderIndex();
+  assert.match(html, /<title>MC Framework<\/title>/);
+  assert.match(html, /<meta name="description" content="[^"]+">/);
+  assert.match(html, /<link rel="icon" href="logo\.svg"/);
+  assert.match(html, /role="img" aria-label="MC Framework logo"/);
+  assert.match(html, /href="https:\/\/playfarm\.kr"/);
+  assert.match(html, /href="https:\/\/github\.com\/mc-framework"/);
+  assert.ok(!html.includes('@mc-framework/module-'));
+  assert.ok(!/<table|<script/i.test(html));
+  assert.ok(/^[\t\n\x20-\x7e]*$/.test(html), '키보드로 입력할 수 있는 문자만 써야 합니다');
+});
+
+test('logo.svg는 독립된 SVG 문서다', () => {
+  assert.match(LOGO_SVG, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(LOGO_SVG, /<\/svg>\n$/);
+  assert.match(LOGO_SVG, /prefers-color-scheme:dark/);
+});
+
+test('writeOutput은 modules.json 형식을 유지하고 랜딩 파일을 쓴다', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mcfw-pages-'));
+  try {
+    const file = {
+      version: 1 as const,
+      generatedAt: '2026-01-01T00:00:00.000Z',
+      modules: [
+        {
+          packageName: '@mc-framework/module-a',
+          module: 'a',
+          repository: 'https://github.com/mc-framework/module-a',
+          description: 'a',
+          coreRange: '^1.0.0',
+        },
+      ],
+    };
+    await writeOutput(file, dir);
+    assert.equal(
+      await readFile(join(dir, 'modules.json'), 'utf8'),
+      JSON.stringify(file, null, 2) + '\n',
+    );
+    const html = await readFile(join(dir, 'index.html'), 'utf8');
+    assert.equal(html, renderIndex());
+    assert.ok(!html.includes('module-a'));
+    assert.equal(await readFile(join(dir, 'logo.svg'), 'utf8'), LOGO_SVG);
+    assert.equal(await readFile(join(dir, '.nojekyll'), 'utf8'), '');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
