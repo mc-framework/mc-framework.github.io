@@ -1,0 +1,60 @@
+name: pages
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node --test scripts/build-modules.spec.ts
+      - id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.MODULES_READ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MODULES_READ_APP_KEY }}
+          owner: mc-framework
+      - run: node scripts/build-modules.ts
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      actions: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      # 공개 레포는 60일 동안 활동이 없으면 schedule 워크플로가 자동으로 꺼집니다.
+      # 배포 때마다 워크플로를 다시 활성화해 일일 갱신이 끊기지 않게 합니다.
+      - run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/pages.yml/enable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
